@@ -1,0 +1,33 @@
+{
+  "model": {
+    "vocab_size": 48000,
+    "d_model": 896,
+    "n_layer": 24,
+    "n_head": 14,
+    "n_kv_head": 2,
+    "ffn_hidden": 2432,
+    "max_seq_len": 2048,
+    "rope_theta": 10000.0,
+    "norm_eps": 1.0000000000000002e-05,
+    "tie_embeddings": true,
+    "dropout": 0.0
+  },
+  "train": {
+    "tokens_per_step": 262144,
+    "micro_batch": 8,
+    "seq_len": 2048,
+    "lr": 0.0006,
+    "min_lr_ratio": 0.1,
+    "warmup_steps": 2000,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "total_tokens": 8000000000,
+    "dtype": "bf16",
+    "grad_checkpointing": true,
+    "save_every": 1000,
+    "log_every": 20,
+    "num_workers": 4
+  }
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>yumiao-0.25B · 中文基准实测</title>
+<style>
+    :root{--ink:#0F172A;--sub:#64748B;--line:#E7E9EF}
+    *{box-sizing:border-box}
+    body{margin:0;background:#F6F7FB;color:var(--ink);
+      font:15px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",
+      "Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      -webkit-font-smoothing:antialiased}
+    .wrap{max-width:1000px;margin:0 auto;padding:56px 40px 72px;background:#fff;
+      box-shadow:0 0 0 1px rgba(15,23,42,.04)}
+    header{border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:34px}
+    .tag{display:inline-block;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;
+      color:#B45309;font-weight:700;margin-bottom:12px}
+    h1{font-size:31px;line-height:1.3;margin:0 0 12px;letter-spacing:-.3px}
+    .lede{color:var(--sub);font-size:14.5px;margin:0;max-width:760px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+      border:1px solid var(--line);margin:28px 0 38px}
+    .stat{background:#fff;padding:16px 14px}
+    .stat .v{font-size:23px;font-weight:700;letter-spacing:-.5px}
+    .stat .k{font-size:11.5px;color:var(--sub);margin-top:3px}
+    .stat.hi .v{color:#DC2626}
+    h2{font-size:19px;margin:44px 0 6px;letter-spacing:-.2px;display:flex;
+      align-items:baseline;gap:10px}
+    h2 .n{font-size:11.5px;color:#94A3B8;font-weight:600;letter-spacing:.1em}
+    p{margin:10px 0}
+    .sub{color:var(--sub);font-size:13.5px}
+    figure{margin:18px 0 8px}
+    svg.cv{width:100%;height:auto;display:block}
+    .cv text{font-family:inherit}
+    .cy{fill:#64748B;font-size:10px}
+    .cl2{fill:#0F172A}
+    .cn{fill:#64748B}
+    .cr{fill:#B45309;font-size:10.5px;font-weight:600}
+    .cap{color:var(--sub);font-size:12.5px;margin-top:8px;line-height:1.6}
+    table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+    th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
+    th:first-child,td:first-child{text-align:left}
+    th{font-size:11.5px;color:var(--sub);font-weight:600;letter-spacing:.04em;
+      border-bottom:1px solid #CBD5E1}
+    tr.me td{background:#FFF7F7;font-weight:600}
+    blockquote{margin:20px 0;padding:14px 18px;background:#F6F7FB;border-left:3px solid #B45309;
+      color:#334155;font-size:14px}
+    code{background:#F6F7FB;padding:1px 5px;border-radius:4px;font-size:12.5px}
+    pre{background:#0F172A;color:#E2E8F0;padding:16px 18px;border-radius:8px;
+      overflow-x:auto;font-size:12.5px;line-height:1.65}
+    pre code{background:none;color:inherit;padding:0}
+    footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);
+      color:#94A3B8;font-size:12px}
+    .note{font-size:12.5px;color:var(--sub)}
+    </style></head><body><div class="wrap">
+<header>
+  <div class="tag">Benchmark · 2026-12-13</div>
+  <h1>244M 的国产小模型，在中文基准上到底排第几</h1>
+  <p class="lede">C-Eval 官方验证集 1,346 题 + CMMLU 11,582 题，共 12,928 道四选一。
+  同一台机器、同一个 0-shot 脚本、同一批题，没有任何第三方数字。</p>
+</header>
+
+<div class="stats">
+  <div class="stat"><div class="v">25.39</div><div class="k">榜首 · MiniMind2</div></div>
+  <div class="stat hi"><div class="v">24.54</div><div class="k">榜尾 · yumiao SFT+事实</div></div>
+  <div class="stat"><div class="v">25.00</div><div class="k">四选一随机线</div></div>
+  <div class="stat"><div class="v">12,928</div><div class="k">每模型题目数</div></div>
+</div>
+
+<h2><span class="n">01</span>排行榜</h2>
+<p class="sub">灰条 C-Eval，蓝条 CMMLU，总分 = 两套题合并后的准确率。橙线是四选一随机基线。</p>
+<figure><svg viewBox="0 0 880 272" class="cv"><line x1="232.0" y1="30" x2="232.0" y2="256" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="232.0" y="24" class="cy" text-anchor="middle">22%</text><line x1="332.0" y1="30" x2="332.0" y2="256" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="332.0" y="24" class="cy" text-anchor="middle">24%</text><line x1="432.0" y1="30" x2="432.0" y2="256" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="432.0" y="24" class="cy" text-anchor="middle">26%</text><line x1="532.0" y1="30" x2="532.0" y2="256" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="532.0" y="24" class="cy" text-anchor="middle">28%</text><line x1="632.0" y1="30" x2="632.0" y2="256" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="632.0" y="24" class="cy" text-anchor="middle">30%</text><line x1="732.0" y1="30" x2="732.0" y2="256" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="732.0" y="24" class="cy" text-anchor="middle">32%</text><line x1="382.0" y1="34" x2="382.0" y2="256" stroke="#B45309" stroke-width="1.6" stroke-dasharray="6 5"/><text x="387.0" y="268" class="cr" style="font-size:10px">随机 25%</text><text x="14" y="73.0" text-anchor="middle" style="font-size:17px;font-weight:700;fill:#CBD5E1">1</text><text x="38" y="65.0" style="font-size:13px;font-weight:500;fill:#0F172A">MiniMind2</text><text x="38" y="82.0" style="font-size:10px;fill:#64748B">个人 · 2024 · 104M</text><rect x="232" y="51" width="174.0" height="11" rx="2.5" fill="#B6BECD"/><text x="412.0" y="60" style="font-size:9.5px;fill:#64748B">25.5</text><rect x="232" y="67" width="169.0" height="11" rx="2.5" fill="#1D4ED8"/><text x="407.0" y="76" style="font-size:9.5px;fill:#64748B">25.4</text><text x="872" y="74.0" text-anchor="end" style="font-size:19px;font-weight:700;fill:#0F172A">25.39</text><line x1="0" y1="94" x2="872" y2="94" stroke="#E7E9EF" stroke-width="1"/><rect x="-14" y="96" width="874" height="50" rx="6" fill="#FFF5F5"/><text x="14" y="127.0" text-anchor="middle" style="font-size:17px;font-weight:700;fill:#DC2626">2</text><text x="38" y="119.0" style="font-size:13px;font-weight:700;fill:#DC2626">yumiao base</text><text x="38" y="136.0" style="font-size:10px;fill:#64748B">本项目 · 2026 · 244M</text><rect x="232" y="105" width="59.0" height="11" rx="2.5" fill="#B6BECD"/><text x="297.0" y="114" style="font-size:9.5px;fill:#64748B">23.2</text><rect x="232" y="121" width="162.5" height="11" rx="2.5" fill="#1D4ED8"/><text x="400.5" y="130" style="font-size:9.5px;fill:#64748B">25.2</text><text x="872" y="128.0" text-anchor="end" style="font-size:19px;font-weight:700;fill:#DC2626">25.04</text><line x1="0" y1="148" x2="872" y2="148" stroke="#E7E9EF" stroke-width="1"/><rect x="-14" y="150" width="874" height="50" rx="6" fill="#FFF5F5"/><text x="14" y="181.0" text-anchor="middle" style="font-size:17px;font-weight:700;fill:#DC2626">3</text><text x="38" y="173.0" style="font-size:13px;font-weight:700;fill:#DC2626">yumiao SFT</text><text x="38" y="190.0" style="font-size:10px;fill:#64748B">本项目 · 2026 · 244M</text><rect x="232" y="159" width="148.0" height="11" rx="2.5" fill="#B6BECD"/><text x="386.0" y="168" style="font-size:9.5px;fill:#64748B">25.0</text><rect x="232" y="175" width="146.5" height="11" rx="2.5" fill="#1D4ED8"/><text x="384.5" y="184" style="font-size:9.5px;fill:#64748B">24.9</text><text x="872" y="182.0" text-anchor="end" style="font-size:19px;font-weight:700;fill:#DC2626">24.93</text><line x1="0" y1="202" x2="872" y2="202" stroke="#E7E9EF" stroke-width="1"/><rect x="-14" y="204" width="874" height="50" rx="6" fill="#FFF5F5"/><text x="14" y="235.0" text-anchor="middle" style="font-size:17px;font-weight:700;fill:#DC2626">4</text><text x="38" y="227.0" style="font-size:13px;font-weight:700;fill:#DC2626">yumiao SFT+事实</text><text x="38" y="244.0" style="font-size:10px;fill:#64748B">本项目 · 2026 · 244M</text><rect x="232" y="213" width="122.0" height="11" rx="2.5" fill="#B6BECD"/><text x="360.0" y="222" style="font-size:9.5px;fill:#64748B">24.4</text><rect x="232" y="229" width="127.5" height="11" rx="2.5" fill="#1D4ED8"/><text x="365.5" y="238" style="font-size:9.5px;fill:#64748B">24.6</text><text x="872" y="236.0" text-anchor="end" style="font-size:19px;font-weight:700;fill:#DC2626">24.54</text><line x1="0" y1="256" x2="872" y2="256" stroke="#E7E9EF" stroke-width="1"/></svg>
+<div class="cap">图 1　名次按总分排。所有模型都贴在 25% 上下 0.9 个点的带子里，
+而 12,928 题的标准误约 ±0.38 点——<b>名次在统计上没有意义</b>。</div></figure>
+
+<blockquote><b>先说结论：</b>这一档（104M–500M）模型在 C-Eval / CMMLU 这类知识型
+四选一上，<b>与随机猜没有区别</b>。榜首和榜尾差 0.85 个点，
+比 95% 置信区间还窄。想靠这几个点说「谁更强」，是在读噪声。</blockquote>
+
+<h2><span class="n">02</span>分学科拆开看</h2>
+<p class="sub">把 12,928 题按 C-Eval 的四大学科群聚合。颜色越深越高，范围 22%–27%。</p>
+<figure><svg viewBox="0 0 880 228" class="cv"><text x="150" y="30" style="font-size:10px;fill:#94A3B8">准确率 %</text><text x="230.0" y="30" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">理工</text><text x="390.0" y="30" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">人文</text><text x="550.0" y="30" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">社科</text><text x="710.0" y="30" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">其他</text><text x="136" y="72.0" text-anchor="end" style="font-size:11.5px;fill:#0F172A">MiniMind2</text><rect x="153" y="51" width="154" height="34" rx="6" fill="rgb(210,229,253)"/><text x="230.0" y="73.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">24.0</text><rect x="313" y="51" width="154" height="34" rx="6" fill="rgb(175,205,250)"/><text x="390.0" y="73.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">25.0</text><rect x="473" y="51" width="154" height="34" rx="6" fill="rgb(88,129,229)"/><text x="550.0" y="73.0" style="font-size:12px;font-weight:600;fill:#fff" text-anchor="middle">26.2</text><rect x="633" y="51" width="154" height="34" rx="6" fill="rgb(141,175,242)"/><text x="710.0" y="73.0" style="font-size:12px;font-weight:600;fill:#fff" text-anchor="middle">25.4</text><text x="136" y="112.0" text-anchor="end" style="font-size:11.5px;font-weight:700;fill:#DC2626">yumiao base</text><rect x="153" y="91" width="154" height="34" rx="6" fill="rgb(195,221,253)"/><text x="230.0" y="113.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">24.6</text><rect x="313" y="91" width="154" height="34" rx="6" fill="rgb(182,211,251)"/><text x="390.0" y="113.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">24.9</text><rect x="473" y="91" width="154" height="34" rx="6" fill="rgb(163,195,247)"/><text x="550.0" y="113.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">25.1</text><rect x="633" y="91" width="154" height="34" rx="6" fill="rgb(167,198,248)"/><text x="710.0" y="113.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">25.1</text><text x="136" y="152.0" text-anchor="end" style="font-size:11.5px;font-weight:700;fill:#DC2626">yumiao SFT</text><rect x="153" y="131" width="154" height="34" rx="6" fill="rgb(88,129,229)"/><text x="230.0" y="153.0" style="font-size:12px;font-weight:600;fill:#fff" text-anchor="middle">26.2</text><rect x="313" y="131" width="154" height="34" rx="6" fill="rgb(136,171,241)"/><text x="390.0" y="153.0" style="font-size:12px;font-weight:600;fill:#fff" text-anchor="middle">25.5</text><rect x="473" y="131" width="154" height="34" rx="6" fill="rgb(218,234,253)"/><text x="550.0" y="153.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">23.7</text><rect x="633" y="131" width="154" height="34" rx="6" fill="rgb(179,208,251)"/><text x="710.0" y="153.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">24.9</text><text x="136" y="192.0" text-anchor="end" style="font-size:11.5px;font-weight:700;fill:#DC2626">yumiao SFT+事实</text><rect x="153" y="171" width="154" height="34" rx="6" fill="rgb(67,111,224)"/><text x="230.0" y="193.0" style="font-size:12px;font-weight:600;fill:#fff" text-anchor="middle">26.5</text><rect x="313" y="171" width="154" height="34" rx="6" fill="rgb(190,218,253)"/><text x="390.0" y="193.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">24.8</text><rect x="473" y="171" width="154" height="34" rx="6" fill="rgb(248,250,252)"/><text x="550.0" y="193.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">22.1</text><rect x="633" y="171" width="154" height="34" rx="6" fill="rgb(194,220,253)"/><text x="710.0" y="193.0" style="font-size:12px;font-weight:600;fill:#0F172A" text-anchor="middle">24.6</text></svg>
+<div class="cap">图 2　yumiao SFT 在「理工」上到 26.2%，在「社科」上掉到 23.7%——
+同一模型内部 2.5 个点的摆动，和模型之间的差距是同一个量级。</div></figure>
+
+<h2><span class="n">03</span>训练成本</h2>
+<table>
+<thead><tr><th>项</th><th>yumiao-0.25B</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>预训练 token</td><td>5.77B</td><td>14,648 步 × 409,600</td></tr>
+<tr><td>预训练耗时</td><td>42.7 小时</td><td>约 10.5 秒/步，39.1k tok/s</td></tr>
+<tr><td>SFT token</td><td>约 0.15B</td><td>175,833 条，2 个 epoch</td></tr>
+<tr><td>SFT 耗时</td><td>约 1.6 小时</td><td>单卡 A10</td></tr>
+<tr><td>硬件</td><td>1 × A10 24G</td><td>预训练用 AMD MI300X</td></tr>
+</tbody></table>
+<p class="note">总量：6B token、<b>44 GPU 小时</b>，把一个 244M 的模型从随机权重训到能答话。</p>
+
+<h2><span class="n">04</span>模型本身</h2>
+<p>244M 总参数（非嵌入 201M），24 层，d_model 896，14 个 Q head 配 2 个 KV head，
+SwiGLU 扩到 2432，词表 48,000，上下文 2048，嵌入与输出层共享。</p>
+<figure><img src="img/fig0_architecture.png" style="width:100%;border:1px solid #E7E9EF;border-radius:10px">
+<div class="cap">图 4　参数构成：FFN 占 64.3%，嵌入 17.6%，注意力 18.0%。</div></figure>
+
+<h2><span class="n">05</span>预训练曲线</h2>
+<figure><svg viewBox="0 0 880 280" class="cv"><line x1="56" y1="240.0" x2="854" y2="240.0" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="47" y="243.5" class="cy" text-anchor="end">2</text><line x1="56" y1="191.1" x2="854" y2="191.1" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="47" y="194.6" class="cy" text-anchor="end">3</text><line x1="56" y1="129.5" x2="854" y2="129.5" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="47" y="133.0" class="cy" text-anchor="end">5</text><line x1="56" y1="72.9" x2="854" y2="72.9" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="47" y="76.4" class="cy" text-anchor="end">8</text><line x1="56" y1="24.0" x2="854" y2="24.0" stroke="#E7E9EF" stroke-width="1" stroke-dasharray="3 4"/><text x="47" y="27.5" class="cy" text-anchor="end">12</text><text x="56.0" y="262" class="cy" text-anchor="middle">0</text><text x="273.9" y="262" class="cy" text-anchor="middle">4,000</text><text x="491.8" y="262" class="cy" text-anchor="middle">8,000</text><text x="709.7" y="262" class="cy" text-anchor="middle">12,000</text><text x="854.0" y="262" class="cy" text-anchor="middle">14,648</text><polyline points="56.1,35.4 101.8,180.1 156.2,80.7 205.8,229.0 260.3,222.7 314.8,217.3 368.7,219.3 420.5,227.5 474.4,226.2 526.1,227.7 580.6,228.0 632.4,229.8 685.8,231.2 740.2,231.5 794.7,234.3 847.6,231.6" fill="none" stroke="#1D4ED8" stroke-width="2"/><circle cx="56.1" cy="35.4" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="101.8" cy="180.1" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="156.2" cy="80.7" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="205.8" cy="229.0" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="260.3" cy="222.7" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="314.8" cy="217.3" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="368.7" cy="219.3" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="420.5" cy="227.5" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="474.4" cy="226.2" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="526.1" cy="227.7" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="580.6" cy="228.0" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="632.4" cy="229.8" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="685.8" cy="231.2" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="740.2" cy="231.5" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="794.7" cy="234.3" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="847.6" cy="231.6" r="3" fill="#fff" stroke="#1D4ED8" stroke-width="1.6"/><circle cx="156.2" cy="80.7" r="6" fill="none" stroke="#B45309" stroke-width="1.6"/><text x="148.2" y="66.7" class="cr" text-anchor="end">step 1840 尖峰 7.50</text></svg>
+<div class="cap">图 5　6B token（14,648 步 × 409,600）。前 2,750 步从 10.9 掉到 2.19，
+之后 11,000 步只前进 0.05。</div></figure>
+
+<h2><span class="n">06</span>明细</h2>
+<table>
+<thead><tr><th>模型</th><th>参数</th><th>来源</th><th>年份</th>
+<th>C-Eval</th><th>CMMLU</th><th>合计</th></tr></thead>
+<tbody><tr class=""><td>MiniMind2</td><td>104M</td><td>个人</td><td>2024</td><td>25.48</td><td>25.38</td><td><b>25.39</b></td></tr><tr class="me"><td>yumiao base</td><td>244M</td><td>本项目</td><td>2026</td><td>23.18</td><td>25.25</td><td><b>25.04</b></td></tr><tr class="me"><td>yumiao SFT</td><td>244M</td><td>本项目</td><td>2026</td><td>24.96</td><td>24.93</td><td><b>24.93</b></td></tr><tr class="me"><td>yumiao SFT+事实</td><td>244M</td><td>本项目</td><td>2026</td><td>24.44</td><td>24.55</td><td><b>24.54</b></td></tr></tbody></table>
+<p class="note">C-Eval：官方 val，52 科 1,346 题。CMMLU：test，67 科 11,582 题。
+全部 0-shot，取最后位置 A/B/C/D 四个 token 的 logit 最大者。</p>
+
+<h2><span class="n">07</span>这个测法的问题</h2>
+<p>用 logit 打分对 chat 模型并不友好：模型可能想输出「答案是 B」，但我们在最后一个位置
+只看四个字母 token 谁高。这也是为什么六个模型全挤在 25%——<b>它测的是「模型偏向哪个字母」，
+不是「模型知不知道答案」</b>。</p>
+<p>更公平的做法是让它自己生成，再解析字母。本报告没有采用，是因为在 1.8B 以下的模型上，
+生成式评测的解析失败率本身就接近随机水平，样本一少结论更不可靠。这一点写在这里，
+不用它来美化成绩。</p>
+
+<footer>
+数据与脚本：<code>scripts/bench_zh.py</code>（logit）、<code>scripts/bench_zh_gen.py</code>（生成式）。<br>
+权重与复现：HuggingFace <code>yumiao-dev/yumiao-0.25b</code> · GitHub <code>yumiao-dev/yumiao-0.25b</code>。<br>
+生成于 2026-12-13，全部数字来自本机实测。
+</footer>
+</div></body></html>
