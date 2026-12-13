@@ -1,91 +1,325 @@
 # Yumiao-0.25B
 
-一个 **244M 参数、从零训练**的中英双语小模型：自己训分词器、自己写 attention、自己在单卡上跑完预训练和 SFT。
+**一个 244M 参数、从零训练的中英双语语言模型。** 分词器自训、模型自写、预训练和 SFT 全在单卡上跑完，
+没有从任何大模型蒸馏，也没有借来的权重。
 
-不是"调个 Llama 换个壳"，整条链路都是自己搭的：数据 → BPE → 预训练 → SFT → 评测 → 报告。
+![params](https://img.shields.io/badge/parameters-243.99M-1D4ED8?style=flat-square)
+![non-emb](https://img.shields.io/badge/non--embedding-200.98M-1D4ED8?style=flat-square)
+![tokens](https://img.shields.io/badge/pretrain-5.76B_tokens-B45309?style=flat-square)
+![ctx](https://img.shields.io/badge/context-2%2C048-047857?style=flat-square)
+![license](https://img.shields.io/badge/license-Apache--2.0-64748B?style=flat-square)
 
-```
-244M 参数  ·  24 层  ·  d_model 896  ·  GQA 14Q/2KV  ·  SwiGLU 2432  ·  vocab 48k  ·  ctx 2048
-5.77B 预训练 token  ·  42.7 小时单卡  ·  SFT 175,833 条  ·  val loss 1.6875
-```
-
-**先说结论**：这是个"跑通了全流程"的教学级模型，不是能用的助手。C-Eval 24.96% / CMMLU 24.93%，
-四选一随机线 25%——<b>知识题等于瞎猜</b>。能答"中国的首都是北京"，但做不了任何正经任务。
+权重：[Hugging Face](https://huggingface.co/yumiao-dev/yumiao-0.25b) ·
+完整评测报告：[`reports/yumiao_zh_report.html`](reports/yumiao_zh_report.html)
 
 ---
 
-## 它到底行不行
+## 先说结论
 
-| 问题 | 回答 |
+C-Eval **24.96** / CMMLU **24.93**，四选一随机线 **25.00**——知识类选择题等同于瞎猜。
+它能答"中国的首都是北京"、能说"我是 Yumiao-0.25B，2.44 亿参数"，但做不了任何正经任务。
+
+这个项目的价值不在"能用"，在于**整条链路可复现、每个数字可核对**：
+参数量能一分不差地对上，loss 曲线能解释为什么停在 2.10，评测分数敢把自己排在随机线上。
+
+| | |
 |---|---|
-| 你是谁？ | 我是 Yumiao-0.25B，一个 2.44 亿参数的小语言模型。 ✓ |
-| 中国的首都是哪里？ | 中国首都是北京，北京是首都，也是中国最大的城市之一。 ✓ |
-| 1+1 等于几？ | 1+1=2 ✓（但接着会自己往下编 1+2=3、1+3=5） |
-| 47+58 等于多少？ | 65 ✗ |
-| 用三点介绍你自己 | 复读、跑题 ✗ |
+| **总参数** | 243,985,280（244.0 M）· 非嵌入 200,977,280 |
+| **结构** | Llama 式 decoder：24 ×（RMSNorm → GQA → RMSNorm → SwiGLU） |
+| **注意力** | 14 Q / 2 KV，head_dim 64，RoPE θ = 10000，causal SDPA |
+| **FFN** | SwiGLU，896 → 2432 → 896 |
+| **词表** | 48,000 BPE，中英自训 |
+| **上下文** | 2,048，无长度外推 |
+| **预训练** | 5.76 B token · 14,648 步 · 单卡 MI300X 42.7 小时 |
+| **SFT** | 175,833 条 · 2 epoch · val 1.7779 → 1.6875 |
+| **精度 / 体积** | bfloat16，单文件 548 MB |
 
-## 中文基准实测
+---
 
-同一脚本、同一批 12,928 题（C-Eval 1,346 + CMMLU 11,582），0-shot，选项 logit 打分：
+## 1. 模型结构
 
-| 模型 | 参数 | 来源 | 预训练 token | C-Eval | CMMLU | 合计 |
+pre-norm 的两段残差，没有 bias、没有 dropout（0.0）、RMSNorm eps 1e-5、嵌入与 LM Head 共享：
+
+$$
+\begin{aligned}
+h &= x + \mathrm{Attn}\big(\mathrm{RMSNorm}(x)\big)\\
+y &= h + \mathrm{FFN}\big(\mathrm{RMSNorm}(h)\big)
+\end{aligned}
+$$
+
+$$
+\mathrm{Attn}(x)=\mathrm{concat}_{i=1}^{14}\Big(\mathrm{softmax}\big(\tfrac{q_ik_{g(i)}^\top}{\sqrt{64}}\big)v_{g(i)}\Big)W_o,
+\quad g(i)=\lfloor i/7\rfloor
+$$
+
+$$
+\mathrm{FFN}(x)=\big(\mathrm{SiLU}(xW_{gate})\odot xW_{up}\big)W_{down}
+$$
+
+![架构与参数解剖](reports/img/fig0_architecture.png)
+
+### 1.1 单层张量形状
+
+| 张量 | 形状 | 参数 |
+|---|---|---:|
+| `q_proj` | 896 × 896 | 802,816 |
+| `k_proj` | 896 × 128 | 114,688 |
+| `v_proj` | 896 × 128 | 114,688 |
+| `o_proj` | 896 × 896 | 802,816 |
+| `gate_proj` | 896 × 2432 | 2,179,072 |
+| `up_proj` | 896 × 2432 | 2,179,072 |
+| `down_proj` | 2432 × 896 | 2,179,072 |
+| RMSNorm × 2 | 896 | 1,792 |
+| **单层合计** | | **8,374,016** |
+
+24 层 = 200,976,384，加 48,000 × 896 共享嵌入 43,008,000、末尾 norm 896，
+正好 **243,985,280**。
+
+---
+
+## 2. 参数是怎么算出来的
+
+Llama 式模型常用 $12Ld^2$ 估算（4d² 注意力 + 8d² FFN）。套到本模型上：
+
+| 项 | 算式 | 参数 |
+|---|---|---:|
+| $12Ld^2$ 基准 | 12 × 24 × 896² | 231,211,008 |
+| 用 GQA 而非 MHA | −(4d² − 1.835M) × 24 | −33,030,144 |
+| SwiGLU 2432（相对 8d²） | +(6,537,216 − 6,422,528) × 24 | +2,752,512 |
+| RMSNorm（24×2+1）× 896 | | +43,904 |
+| **非嵌入合计** | | **200,977,280** |
+
+四项加减之后**精确落到个位**。真正改变量级的是两个选择：GQA 省掉 13.6%，FFN 比 8d² 宽 1.2%。
+
+![参数构成与单层拆解](reports/img/fig_params.png)
+
+### 2.1 为什么是这个形状
+
+主干刻意和 Qwen2.5-0.5B 完全一致——同样深度、同样宽度、同样头数。这样第 4 节的对比
+隔离掉的是**数据量和 FFN 宽度**，而不是架构差异。
+
+| | Yumiao-0.25B | Qwen2.5-0.5B |
+|---|---:|---:|
+| 层数 | 24 | 24 |
+| d_model | 896 | 896 |
+| Q / KV 头 | 14 / 2 | 14 / 2 |
+| head_dim | 64 | 64 |
+| FFN 宽度 | 2,432 | 4,864 |
+| 词表 | 48,000 | 151,936 |
+| 上下文 | 2,048 | 32,768 |
+| 非嵌入 | 201.0 M | 357.9 M |
+| **合计** | **244.0 M** | **494.0 M** |
+
+同一个骨架，FFN 砍一半、词表降到 1/3、上下文 1/16，参数量正好一半。
+最大的一笔省在词表：48k × 896 = 43.0 M，而 151,936 × 896 = 136.1 M。
+
+FFN 取 2432 = 19 × 128，即 $\lceil 8d/3 \rceil$ 向上取到 128 的倍数——对齐张量核心，又不额外膨胀。
+
+### 2.2 GQA 与 KV cache
+
+14 个查询头共享 2 组 K/V（7:1）。注意力打分仍按 14 个头独立算，被压缩的只有投影矩阵和 cache。
+
+![GQA 分组](reports/img/fig_gqa.png)
+
+| | 每 token 每层 | 2048 上下文 × 24 层，bf16 |
+|---|---:|---:|
+| GQA 14Q / 2KV | 256 维 · 512 B | 24 MiB（25.2 MB） |
+| MHA 14Q / 14KV | 1,792 维 · 3.5 KiB | 168 MiB（176.2 MB） |
+
+代价：`k_proj`/`v_proj` 从 802,816 降到 114,688，每层省 1.38 M，24 层共 33.0 M。
+这 13.6% 的参数量换的是长上下文能力，在 2K 上下文下并不划算——但这是标准配置，保持可比性。
+
+### 2.3 嵌入共享
+
+输入嵌入和 LM Head 共用同一个 48,000 × 896 矩阵。不共享的话总量是 287.0 M（+17.6%），
+多出来的 43 M 不带来任何新能力。这个尺度上嵌入占了四分之一预算，共享不是优化，是必须。
+
+---
+
+## 3. 训练
+
+![训练管线](reports/img/fig_pipeline.png)
+
+| 阶段 | 数据 | 步数 | batch | 学习率 | 结果 |
+|---|---|---:|---|---:|---|
+| 分词器 | 中英 70:30 | — | — | — | 48,000 BPE |
+| 预训练 | 5.76 B token | 14,648 | 192 序列 × 2048 = 393,216 token | 6e-4 → 6e-5 cosine，2k warmup | loss 10.92 → 2.14 |
+| SFT-1 | 175,833 条 | 861 | micro 6 × accum 34 | 2e-5 cosine | val 1.7779 |
+| SFT-2 | 同上，重排 | 862 | 同上 | 2e-5 | val **1.6875**（按 val 存 best） |
+
+预训练 bf16、AdamW（β 0.9/0.95，wd 0.1）、grad-clip 1.0、不开梯度检查点、4 个 dataloader worker。
+SFT 单卡 A10 24G，标签右移、prompt 段 mask 掉。
+
+### 3.1 算力账
+
+$$
+C \approx 6ND = 6 \times 2.01\text{e}8 \times 5.76\text{e}9 \approx 6.95\times10^{18}\ \text{FLOPs}
+$$
+
+42.7 小时 × MI300X 约 1.3 PFLOPS（bf16 dense）= 上限 $2.01\times10^{20}$ FLOPs，
+所以 **MFU ≈ 3.5%**。实测平均 37.5k tok/s（峰值 39.1k）。244M 的模型跑在 1.3 PFLOPS 的卡上，
+瓶颈在访存和启动开销，不在算力——这个数字是预期内的。
+
+每非嵌入参数对应的 token 数：**28.7**，高于 Chinchilla 最优的 ~20。
+换句话说，这个规模下**数据量已经不是瓶颈**。
+
+### 3.2 loss 曲线
+
+![预训练 loss](reports/img/fig_loss.png)
+
+两件事值得看：
+
+1. 第 1,840 步的 7.50 尖峰是 dataloader 重启，不是训练不稳——300 步内回落，之后再没出现。
+2. 第 8,000 到 14,648 步，loss 只从 2.24 走到 2.14。**最后 7.6k 步只买到 0.10 nat**。
+   244M 的容量在这份数据上已经饱和，继续灌同分布数据没有意义——这也是当时转向 SFT 而不是继续预训练的原因。
+
+---
+
+## 4. 评测
+
+### 4.1 协议
+
+| | |
+|---|---|
+| 数据集 | C-Eval 官方 `val`（52 科 1,346 题）+ CMMLU `test`（67 科 11,582 题） |
+| 规模 | **12,928 道四选一** |
+| 设置 | 0-shot，无思维链，无示例 |
+| 打分 | 末位置 `A`/`B`/`C`/`D` 四个 token 的 logit 取最大（单 token、带空格、多 token 三种情况都处理） |
+| 一致性 | 所有模型同一脚本、同一 prompt、同一题序，本机实测 |
+
+### 4.2 成绩
+
+| 模型 | 参数 | 来源 | 预训练 token | C-Eval | CMMLU | **合计** |
 |---|---:|---|---:|---:|---:|---:|
-| Qwen2.5-0.5B-Instruct | 494M | 阿里 2024 | ~18T | 37.37 | 36.62 | **36.70** |
-| MiniMind2 | 104M | 个人 2024 | 1.6B | 25.48 | 25.38 | 25.39 |
-| yumiao base | 244M | 本项目 | 5.8B | 23.18 | 25.25 | 25.04 |
-| **yumiao SFT** | 244M | 本项目 | 5.8B | **24.96** | **24.93** | **24.93** |
-| yumiao SFT+事实 | 244M | 本项目 | 5.8B | 24.44 | 24.55 | 24.54 |
+| Qwen2.5-0.5B-Instruct | 494 M | 阿里 · 2024 | ~18 T | 37.37 | 36.62 | **36.70** |
+| MiniMind2 | 104 M | 个人 · 2024 | 1.6 B | 25.48 | 25.38 | **25.39** |
+| yumiao · base | 244 M | 本项目 | 5.76 B | 23.18 | 25.25 | 25.04 |
+| **yumiao · SFT** | 244 M | 本项目 | 5.76 B | 24.96 | 24.93 | **24.93** |
+| yumiao · SFT + 事实 | 244 M | 本项目 | 5.76 B | 24.44 | 24.55 | 24.54 |
 
 ![排行榜](reports/img/fig_leaderboard.png)
 
-参数只差 2 倍（244M vs 494M），分数差 **11.8 个点**；token 差 **约 3,000 倍**。
-在这条曲线的前半段，加参数没用，加数据才有用——6B token 只够学会"说人话"，不够"记住事"。
+### 4.3 怎么读这组数
 
-完整报告：[`reports/yumiao_zh_report.html`](reports/yumiao_zh_report.html)
+**24.5 到 25.5 之间的差别都不是差别。** 12,928 题下，单个准确率的标准误是
+$\sqrt{0.25\times0.75/12928}\approx0.38$ 个点。四个小模型全部落在随机线 25.00 的一个置信区间内，
+它们之间的名次是噪声——包括我们自己排第几。
 
-![架构](reports/img/fig0_architecture.png)
+**和 Qwen2.5-0.5B 差 11.8 个点，是算力差，不是技巧差。**
 
-## 目录
+| | Yumiao-0.25B | Qwen2.5-0.5B | 倍数 |
+|---|---:|---:|---:|
+| 非嵌入参数 | 201.0 M | 357.9 M | 1.8× |
+| 预训练 token | 5.76 B | ~18 T | 3,125× |
+| 训练 FLOPs（6ND） | 6.9e18 | 3.9e22 | **~5,600×** |
 
-```
-model.py              # 模型定义（RMSNorm/RoPE/GQA/SwiGLU/tied embedding），无第三方依赖
-train_pretrain.py     # 预训练：bf16、梯度累积、断点续跑、关键步存档
-train_sft.py          # SFT：右移标签、loss mask、按 val 存 best
-tokenizer_train.py    # 48k BPE 训练
-chat.py               # 命令行对话
-configs/              # 模型/训练超参
-scripts/bench_zh.py   # C-Eval + CMMLU，logit 打分
-scripts/bench_zh_gen.py  # 同上，生成式打分（含老模型兼容补丁）
-scripts/build_arch.py    # 架构图（纯 SVG）
-scripts/build_report4.py # 评测报告生成
-reports/              # 报告与图
-```
+参数差两个数量级、token 差三个数量级，对应 11.8 分——这就是这条曲线在这个位置该有的样子。
+244M + 5.76B token 落在 C-Eval 随机线上，是预期结果，不是配方失败。
 
-## 跑起来
+**logit 打分对 chat 模型不利**，所以 36.70 是 Qwen2.5 的下限；同理，我们的 24.93 换个测法也不会变好看。
+
+### 4.4 分领域
+
+![分领域准确率](reports/img/fig_heatmap.png)
+
+理工最弱（24.6–26.5），人文最平。没有任何一列显著越过随机线。
+逐科明细共 119 行，见 [完整报告](reports/yumiao_zh_report.html)。
+
+---
+
+## 5. 跑起来
+
+结构是自定义的（`YumiaoLM`，不是 HF `AutoModel`），仓库自带 `model.py`。
 
 ```bash
-pip install torch tokenizers safetensors
+pip install torch safetensors tokenizers
 
-# 推理
+# 对话
 python chat.py --ckpt /path/to/model.safetensors
 
-# 评测（需要 C-Eval / CMMLU 数据，见 scripts/bench_zh.py 头部注释）
+# 评测（数据准备见 scripts/bench_zh.py 头部注释）
 python scripts/bench_zh.py --model /path/to/hf-model --name demo --out res/demo.json
 python scripts/bench_zh.py --yumiao /path/to/final.pt --name ours --out res/ours.json
 ```
 
-权重直接下：`huggingface-cli download yumiao-dev/yumiao-0.25b`（bf16 safetensors，548MB）。
+```python
+import torch
+from safetensors.torch import load_file
+from tokenizers import Tokenizer
+from model import YumiaoLM, load_config
 
-## 踩过的坑（写下来免得再踩）
+cfg = load_config("config.json")
+model = YumiaoLM(cfg).float()
+model.load_state_dict(load_file("model.safetensors"), strict=False)
+model.eval()
 
-1. **SFT 标签没右移**：`YumiaoLM.forward` 不做 shift，预训练在数据层 `arr[:,1:]` 移过，
-   SFT 忘了 → 变成"预测自己"的恒等任务，loss 秒到 0.0001，输出只会复读"原始原始"。
-   修完 loss 从 2.95 正常降到 1.87。
-2. **bf16 的 checkpoint 不是权重问题**：本地复现时用了另一份 tokenizer.json，
-   中文全变乱码，误判成模型坏了。词表 md5 对一下就好。
-3. **魔搭实例没有公网**：GitHub raw / HF 全不通，只有 modelscope 和 hf-mirror。
-   传文件走"HF 公开仓 → hf-mirror 拉取"这条路。
+tok = Tokenizer.from_file("tokenizer.json")
+prompt = "<|im_start|>user\n你是谁？<|im_end|>\n<|im_start|>assistant\n"
+ids = tok.encode(prompt, add_special_tokens=False).ids
+x = torch.tensor([ids])
+with torch.no_grad():
+    for _ in range(80):
+        logits, _ = model(x)
+        nxt = logits[:, -1].argmax(-1, keepdim=True)
+        x = torch.cat([x, nxt], 1)
+print(tok.decode(x[0, len(ids):].tolist(), skip_special_tokens=True))
+```
 
-## 许可
+对话格式固定为 `<|im_start|>user\n…<|im_end|>\n<|im_start|>assistant\n`，没有 system 段。
+不按这个格式拼会明显变差。
 
-Apache-2.0。训练数据不随仓库发布。
+权重：`huggingface-cli download yumiao-dev/yumiao-0.25b`（bf16 safetensors，548 MB）。
+
+---
+
+## 6. 目录
+
+```
+model.py                 # 模型定义（RMSNorm / RoPE / GQA / SwiGLU / tied embedding），无第三方依赖
+train_pretrain.py        # 预训练：bf16、梯度累积、断点续跑、关键步存档
+train_sft.py             # SFT：右移标签、loss mask、按 val 存 best
+tokenizer_train.py       # 48k BPE 训练
+chat.py                  # 命令行对话
+configs/                 # 模型 / 训练超参
+scripts/bench_zh.py      # C-Eval + CMMLU，logit 打分
+scripts/bench_zh_gen.py  # 生成式打分（含老模型兼容补丁）
+scripts/build_arch.py    # 架构图（纯 SVG）
+scripts/build_figs.py    # 管线图 / 参数图 / GQA 图 / loss 图
+scripts/build_report4.py # 评测报告生成
+reports/                 # 报告与图
+```
+
+---
+
+## 7. 已知问题
+
+| 问题 | 具体表现 |
+|---|---|
+| **知识不可用** | C-Eval / CMMLU 与随机线重合，不要用来答题 |
+| **算术只到个位** | `1+1=2` 稳定；`47+58` 会答 65 |
+| **长输出复读** | 贪心解码超过 ~60 token 开始循环，建议 repetition penalty 1.1–1.3 + 硬截断 |
+| **2048 上下文** | 超出后注意力急剧退化（RoPE θ=10k，没做 NTK/YaRN） |
+| **词表不兼容** | 48k 自训 BPE，不能直接换成 Llama/Qwen 的分词器 |
+| **英文弱于中文** | 语料 70:30，英文语法通顺但明显更薄 |
+
+校准用坏样本：
+
+```
+Q: 47+58 等于多少？
+A: 47+58 等于 65。          ← 错的，而且答得非常自信
+```
+
+---
+
+## 8. 引用与许可
+
+```bibtex
+@misc{yumiao2026,
+  title        = {Yumiao-0.25B: a 244M from-scratch Chinese-English language model},
+  author       = {yumiao},
+  year         = {2026},
+  howpublished = {\url{https://huggingface.co/yumiao-dev/yumiao-0.25b}}
+}
+```
+
+Apache-2.0。训练语料不随模型发布，分词器与全部代码开源。
