@@ -91,8 +91,8 @@ def fig_pipeline():
             ("方式", "byte-level BPE"),
             ("产出", "tokenizer.json")], GREY_M, GREY_L, INK),
         ("STAGE 02", "Continued Pretrain", "下一 token 预测", [
-            ("数据", "5.77 B tokens"),
-            ("步数", "14,648 × 393,216（≈ 5.76 B）"),
+            ("数据", "6.00 B tokens"),
+            ("步数", "14,648 × 409,600（≈ 6.00 B）"),
             ("耗时", "42.7 h / 1×MI300X"),
             ("loss", "10.92 → 2.14")], BLUE, BLUE_L, BLUE),
         ("STAGE 03", "SFT · epoch 1", "指令微调", [
@@ -130,7 +130,7 @@ def fig_pipeline():
                   FAINT, 1.5, ms=11)
 
     txt(ax, 0.42, 0.42,
-        "预训练吞吐 39.1k tok/s（bf16, no grad-ckpt）；SFT micro-batch 6 / grad-accum 34，lr 2e-5，cosine 衰减。",
+        "预训练吞吐 39.0k tok/s 平均（实测 39.1–39.2k，bf16, no grad-ckpt）；SFT micro-batch 6 / grad-accum 34，lr 2e-5，cosine 衰减。",
         7.8, SUB)
     txt(ax, 0.42, 0.20, "权重最终以 bfloat16 存储，548 MB（含共享嵌入）。", 7.8, FAINT)
 
@@ -347,7 +347,7 @@ def fig_loss():
     a1.yaxis.set_minor_formatter(NullFormatter())
     a1.set_xlabel("training step", fontsize=7.8, color=SUB)
     a1.set_ylabel("cross-entropy loss (nats, log)", fontsize=7.8, color=SUB)
-    a1.set_title("Full run  ·  14,648 steps  ·  5.77 B tokens  ·  42.7 h",
+    a1.set_title("Full run  ·  14,648 steps  ·  6.00 B tokens  ·  42.7 h",
                  fontsize=9.2, color=INK, loc="left", pad=10)
     a1.axvspan(0, 2000, color="#F7F9FC", zorder=0)
     a1.annotate("warmup 2,000 · lr 6e-4 → 6e-5",

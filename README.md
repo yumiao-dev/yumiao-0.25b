@@ -5,7 +5,7 @@
 
 ![params](https://img.shields.io/badge/parameters-243.99M-1D4ED8?style=flat-square)
 ![non-emb](https://img.shields.io/badge/non--embedding-200.98M-1D4ED8?style=flat-square)
-![tokens](https://img.shields.io/badge/pretrain-5.76B_tokens-B45309?style=flat-square)
+![tokens](https://img.shields.io/badge/pretrain-6.00B_tokens-B45309?style=flat-square)
 ![ctx](https://img.shields.io/badge/context-2%2C048-047857?style=flat-square)
 ![license](https://img.shields.io/badge/license-Apache--2.0-64748B?style=flat-square)
 
@@ -30,7 +30,7 @@ C-Eval **24.96** / CMMLU **24.93**，四选一随机线 **25.00**——知识类
 | **FFN** | SwiGLU，896 → 2432 → 896 |
 | **词表** | 48,000 BPE，中英自训 |
 | **上下文** | 2,048，无长度外推 |
-| **预训练** | 5.76 B token · 14,648 步 · 单卡 MI300X 42.7 小时 |
+| **预训练** | 6.00 B token · 14,648 步 · 单卡 MI300X 42.7 小时 |
 | **SFT** | 175,833 条 · 2 epoch · val 1.7779 → 1.6875 |
 | **精度 / 体积** | bfloat16，单文件 548 MB |
 
@@ -143,12 +143,12 @@ FFN 取 2432 = 19 × 128，即 $\lceil 8d/3 \rceil$ 向上取到 128 的倍数�
 | 阶段 | 数据 | 步数 | batch | 学习率 | 结果 |
 |---|---|---:|---|---:|---|
 | 分词器 | 中英 70:30 | — | — | — | 48,000 BPE |
-| 预训练 | 5.76 B token | 14,648 | 192 × 2,048 | 6e-4 → 6e-5 | loss 10.92 → 2.14 |
+| 预训练 | 6.00 B token | 14,648 | 40 × 5 × 2,048 | 6e-4 → 6e-5 | loss 10.92 → 2.14 |
 | SFT-1 | 175,833 条 | 861 | 6 × 34 | 2e-5 | val 1.7779 |
 | SFT-2 | 同上，重排 | 862 | 6 × 34 | 2e-5 | val **1.6875** |
 
 
-> batch 列：预训练为 192 条序列 × 2,048 token = 393,216 token/步；SFT 为 micro 6 × accum 34 = 204 条序列/步。学习率均为 cosine 衰减，预训练含 2,000 步 warmup。
+> batch 列：预训练为 40 × 5 × 2,048 = 409,600 token/步；SFT 为 micro 6 × accum 34 = 204 条序列/步。学习率均为 cosine 衰减，预训练含 2,000 步 warmup。
 
 预训练 bf16、AdamW（β 0.9/0.95，wd 0.1）、grad-clip 1.0、不开梯度检查点、4 个 dataloader worker。
 SFT 单卡 A10 24G，标签右移、prompt 段 mask 掉。
@@ -156,14 +156,14 @@ SFT 单卡 A10 24G，标签右移、prompt 段 mask 掉。
 ### 3.1 算力账
 
 $$
-C \approx 6ND = 6 \times 2.01\text{e}8 \times 5.76\text{e}9 \approx 6.95\times10^{18}\ \text{FLOPs}
+C \approx 6ND = 6 \times 2.01\text{e}8 \times 6.00\text{e}9 \approx 7.23\times10^{18}\ \text{FLOPs}
 $$
 
 42.7 小时 × MI300X 约 1.3 PFLOPS（bf16 dense）= 上限 $2.01\times10^{20}$ FLOPs，
-所以 **MFU ≈ 3.5%**。实测平均 37.5k tok/s（峰值 39.1k）。244M 的模型跑在 1.3 PFLOPS 的卡上，
+所以 **MFU ≈ 3.6%**。实测平均 39.0k tok/s（瞬时 39.1–39.2k）。244M 的模型跑在 1.3 PFLOPS 的卡上，
 瓶颈在访存和启动开销，不在算力——这个数字是预期内的。
 
-每非嵌入参数对应的 token 数：**28.7**，高于 Chinchilla 最优的 ~20。
+每非嵌入参数对应的 token 数：**29.9**，高于 Chinchilla 最优的 ~20。
 换句话说，这个规模下**数据量已经不是瓶颈**。
 
 ### 3.2 loss 曲线
@@ -196,9 +196,9 @@ $$
 |---|---:|---|---:|---:|---:|---:|
 | Qwen2.5-0.5B-Instruct | 494 M | 阿里 · 2024 | ~18 T | 37.37 | 36.62 | **36.70** |
 | MiniMind2 | 104 M | 个人 · 2024 | 1.6 B | 25.48 | 25.38 | **25.39** |
-| yumiao · base | 244 M | 本项目 | 5.76 B | 23.18 | 25.25 | 25.04 |
-| **yumiao · SFT** | 244 M | 本项目 | 5.76 B | 24.96 | 24.93 | **24.93** |
-| yumiao · SFT + 事实 | 244 M | 本项目 | 5.76 B | 24.44 | 24.55 | 24.54 |
+| yumiao · base | 244 M | 本项目 | 6.00 B | 23.18 | 25.25 | 25.04 |
+| **yumiao · SFT** | 244 M | 本项目 | 6.00 B | 24.96 | 24.93 | **24.93** |
+| yumiao · SFT + 事实 | 244 M | 本项目 | 6.00 B | 24.44 | 24.55 | 24.54 |
 
 ![排行榜](reports/img/fig_leaderboard.png)
 
@@ -213,11 +213,11 @@ $\sqrt{0.25\times0.75/12928}\approx0.38$ 个点。四个小模型全部落在随
 | | Yumiao-0.25B | Qwen2.5-0.5B | 倍数 |
 |---|---:|---:|---:|
 | 非嵌入参数 | 201.0 M | 357.9 M | 1.8× |
-| 预训练 token | 5.76 B | ~18 T | 3,125× |
-| 训练 FLOPs（6ND） | 6.9e18 | 3.9e22 | **~5,600×** |
+| 预训练 token | 6.00 B | ~18 T | 3,000× |
+| 训练 FLOPs（6ND） | 7.2e18 | 3.9e22 | **~5,300×** |
 
-参数差两个数量级、token 差三个数量级，对应 11.8 分——这就是这条曲线在这个位置该有的样子。
-244M + 5.76B token 落在 C-Eval 随机线上，是预期结果，不是配方失败。
+参数差 1.8 倍、token 差 3,000 倍，对应 11.8 分——这就是这条曲线在这个位置该有的样子。
+244M + 6.00B token 落在 C-Eval 随机线上，是预期结果，不是配方失败。
 
 **logit 打分对 chat 模型不利**，所以 36.70 是 Qwen2.5 的下限；同理，我们的 24.93 换个测法也不会变好看。
 

@@ -274,7 +274,7 @@ def main():
 <table>
 <thead><tr><th>项</th><th>yumiao-0.25B</th><th>说明</th></tr></thead>
 <tbody>
-<tr><td>预训练 token</td><td>5.76B</td><td>14,648 步 × 393,216</td></tr>
+<tr><td>预训练 token</td><td>6.00B</td><td>14,648 步 × 409,600</td></tr>
 <tr><td>预训练耗时</td><td>42.7 小时</td><td>约 10.5 秒/步，39.1k tok/s</td></tr>
 <tr><td>SFT token</td><td>约 0.15B</td><td>175,833 条，2 个 epoch</td></tr>
 <tr><td>SFT 耗时</td><td>约 1.6 小时</td><td>单卡 A10</td></tr>
@@ -290,7 +290,7 @@ SwiGLU 扩到 2432，词表 48,000，上下文 2048，嵌入与输出层共享�
 
 <h2><span class="n">05</span>预训练曲线</h2>
 <figure>{chart4}
-<div class="cap">图 5　6B token（14,648 步 × 393,216）。前 2,750 步从 10.9 掉到 2.19，
+<div class="cap">图 5　6B token（14,648 步 × 409,600）。前 2,750 步从 10.9 掉到 2.19，
 之后 11,000 步只前进 0.05。</div></figure>
 
 <h2><span class="n">06</span>明细</h2>
