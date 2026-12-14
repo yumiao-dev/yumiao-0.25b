@@ -82,7 +82,7 @@ def fig_pipeline():
     ax.set_xlim(0, 13.2); ax.set_ylim(0, 4.15); ax.axis("off")
 
     txt(ax, 0.42, 3.86, "TRAINING PIPELINE", 7.6, AMBER, "bold")
-    txt(ax, 0.42, 3.60, "四段式：分词器 → 预训练 → 两轮 SFT，全部单机完成", 10.5, SUB)
+    txt(ax, 0.42, 3.60, "四段式：分词器 → 预训练 → 数据重建 → SFT，全部单机完成", 10.5, SUB)
 
     stages = [
         ("STAGE 01", "Tokenizer", "自训 BPE", [
@@ -95,16 +95,16 @@ def fig_pipeline():
             ("步数", "14,648 × 409,600（≈ 6.00 B）"),
             ("耗时", "42.7 h / 1×MI300X"),
             ("loss", "10.92 → 2.14")], BLUE, BLUE_L, BLUE),
-        ("STAGE 03", "SFT · epoch 1", "指令微调", [
-            ("样本", "175,833 条"),
-            ("步数", "861"),
-            ("硬件", "1×A10 24G"),
-            ("val loss", "1.7779")], GREEN, GREEN_L, GREEN),
-        ("STAGE 04", "SFT · epoch 2", "续训收敛", [
-            ("样本", "同上（重排）"),
-            ("步数", "862"),
-            ("选择", "按 val 存 best"),
-            ("val loss", "1.6875")], GREEN, GREEN_L, GREEN),
+        ("STAGE 03", "SFT Data · v2", "剔除人设污染", [
+            ("样本", "203,193 条"),
+            ("剔除", "33,489 条角色扮演"),
+            ("身份占比", "0.02% → 7.1%"),
+            ("来源", "3 类混合")], AMBER, AMBER_L, AMBER),
+        ("STAGE 04", "SFT · 2 epochs", "从预训练终版续", [
+            ("步数", "2,032（40 × 5）"),
+            ("硬件", "1×MI300X 192G"),
+            ("lr", "3e-5 cosine"),
+            ("val loss", "1.3740")], GREEN, GREEN_L, GREEN),
     ]
 
     x0, w, gap = 0.42, 2.72, 0.52
@@ -130,9 +130,9 @@ def fig_pipeline():
                   FAINT, 1.5, ms=11)
 
     txt(ax, 0.42, 0.42,
-        "预训练吞吐 39.0k tok/s 平均（实测 39.1–39.2k，bf16, no grad-ckpt）；SFT micro-batch 6 / grad-accum 34，lr 2e-5，cosine 衰减。",
+        "预训练吞吐 39.0k tok/s 平均（实测 39.1–39.2k，bf16, no grad-ckpt）；SFT micro-batch 40 / grad-accum 5，lr 3e-5，2 epoch 共 2,032 步。",
         7.8, SUB)
-    txt(ax, 0.42, 0.20, "权重最终以 bfloat16 存储，548 MB（含共享嵌入）。", 7.8, FAINT)
+    txt(ax, 0.42, 0.20, "权重最终以 bfloat16 存储，574 MB（含共享嵌入）。", 7.8, FAINT)
 
     fig.subplots_adjust(0, 0, 1, 1)
     p = os.path.join(OUT, "fig_pipeline.png")
